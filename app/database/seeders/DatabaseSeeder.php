@@ -29,6 +29,35 @@ class DatabaseSeeder extends Seeder
         $csvPath = base_path('../get_it_done_illegal_dumping_requests_datasd.csv');
         if (! is_file($csvPath)) {
             $this->command?->warn('Dataset CSV tidak ditemukan di folder PBKK.');
+            $issues = ['Bulky Items', 'Litter', 'Illegal Dumping', 'Active Camp', 'Other'];
+            $statuses = ['New', 'In Process', 'Referred', 'Closed'];
+            for ($index = 1; $index <= 20; $index++) {
+                $issue = $issues[($index - 1) % count($issues)];
+                $status = $statuses[($index - 1) % count($statuses)];
+                $report = Report::updateOrCreate(
+                    ['external_id' => 'SYN-' . str_pad((string) $index, 6, '0', STR_PAD_LEFT)],
+                    [
+                        'title' => 'Laporan sintetis ' . $issue,
+                        'description' => 'Data contoh untuk pelaporan ' . $issue . '. Lokasi dan identitas telah dianonimkan.',
+                        'address' => 'Lokasi sintetis ' . $index . ', Kecamatan Contoh',
+                        'zipcode' => '00000',
+                        'latitude' => -6.9000000 + (($index % 20) * 0.001),
+                        'longitude' => 107.6000000 + ((intdiv($index, 20) % 20) * 0.001),
+                        'issue_type' => $issue,
+                        'status' => $status,
+                        'priority' => in_array($issue, ['Bulky Items', 'Active Camp'], true) ? 'High' : 'Medium',
+                        'origin' => 'Dataset sintetis',
+                        'case_age_days' => $index % 15,
+                        'date_requested' => now()->subDays($index % 15),
+                        'date_closed' => $status === 'Closed' ? now()->subDay() : null,
+                        'user_id' => null,
+                    ]
+                );
+                ReportUpdate::firstOrCreate(
+                    ['report_id' => $report->id, 'status' => $status],
+                    ['user_id' => $officer->id, 'note' => 'Data sintetis awal dibuat untuk demonstrasi lokal.']
+                );
+            }
             return;
         }
 
